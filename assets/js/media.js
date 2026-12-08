@@ -87,8 +87,4 @@ export function avatar(name, seed, size = 96) {
 }
 
 /** Small brand mark used in the header/footer. */
-export const BRAND_MARK = `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-<rect width="32" height="32" rx="8" fill="currentColor"/>
-<path d="M16 5.5 6.8 12.4V24.6a1 1 0 0 0 1 1h5.6v-6.2a2.6 2.6 0 0 1 5.2 0v6.2h5.6a1 1 0 0 0 1-1V12.4L16 5.5Z" fill="#3A79F7"/>
-<circle cx="23" cy="9.6" r="3.4" fill="#5CC43C"/>
-</svg>`;
+export const BRAND_MARK = `<img class="brand-mark" src="assets/img/icon-192.png" alt="" width="32" height="32" decoding="async" />`;

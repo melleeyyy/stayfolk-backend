@@ -56,6 +56,7 @@ const ICONS = {
   image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>',
   userplus: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.9 19a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 5 8.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
   bell: '<path d="M18 16.5V11a6 6 0 1 0-12 0v5.5L4 19h16l-2-2.5Z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
 };
@@ -957,17 +958,81 @@ export function messagesView(threadId) {
   };
   const lastOf = (th) => store.messagesFor(th.id).slice(-1)[0] || null;
 
+  const sent = (store.requestsForUser(user.id) || []).filter((r) => r.status !== 'cancelled');
+  const incoming = (store.requestsForHost(user.id) || []).filter((r) => r.status === 'pending');
+  const requestCount = sent.length + incoming.length;
+
+  const statusChip = (status) => {
+    const map = {
+      pending: [L('Pending', 'കാത്തിരിക്കുന്നു'), 'badge--pending'],
+      accepted: [L('Accepted', 'സ്വീകരിച്ചു'), 'badge--accepted'],
+      declined: [L('Declined', 'നിരസിച്ചു'), 'badge--declined'],
+    };
+    const [label, cls] = map[status] || [status, ''];
+    return `<span class="badge ${cls}">${esc(label)}</span>`;
+  };
+
+  const requestRow = (r, mine) => {
+    const who = mine ? ((hostById(r.hostId) || {}).name || r.hostName || '—') : (r.guestName || '—');
+    return `
+    <a class="thread-item thread-item--req" href="#/dashboard">
+      <span class="req-ico">${icon('calendar')}</span>
+      <div class="thread-item__main">
+        <div class="thread-item__top">
+          <span class="thread-item__name">${esc(who)}</span>
+          <span class="thread-item__time">${esc(r.from || '')}</span>
+        </div>
+        <div class="thread-item__preview">
+          ${esc(mine ? L('You asked to stay', 'നിങ്ങൾ താമസിക്കാൻ ആവശ്യപ്പെട്ടു') : L('Wants to stay with you', 'നിങ്ങളോടൊപ്പം താമസിക്കാൻ ആഗ്രഹിക്കുന്നു'))}
+          · ${esc(r.to || '')}
+        </div>
+      </div>
+      ${statusChip(r.status)}
+    </a>`;
+  };
+
   const head = `
-    <div class="msg-head">
-      ${opened ? `<a class="icon-btn msg-back" href="#/messages" aria-label="${esc(L('Back', 'തിരികെ'))}">${icon('arrowBack')}</a>` : ''}
+    <div class="app-head">
+      ${opened ? `<a class="icon-btn" href="#/messages" aria-label="${esc(L('Back', 'തിരികെ'))}">${icon('arrowBack')}</a>` : ''}
       <h1>${esc(opened ? other(opened) : t('msg.title'))}</h1>
+      ${!opened && requestCount ? `<span class="app-head__count">${requestCount}</span>` : ''}
+    </div>`;
+
+  if (!threads.length && !requestCount) {
+    return `
+  <div class="container msg-wrap">
+    ${head}
+    <div class="empty">${icon('message')}<h4>${esc(t('msg.empty'))}</h4>
+      <p>${esc(L('When a host accepts your stay request, the conversation opens here.', 'ഒരു ഹോസ്റ്റ് നിങ്ങളുടെ അഭ്യർത്ഥന സ്വീകരിച്ചാൽ സംഭാഷണം ഇവിടെ തുറക്കും.'))}</p>
+      <a class="btn btn--primary btn--sm" href="#/explore">${esc(L('Find a host', 'ഹോസ്റ്റിനെ കണ്ടെത്തൂ'))}</a></div>
+  </div>`;
+  }
+
+  const list = `
+    <div class="thread-list">
+      ${requestCount ? `
+        <h4 class="list-title">${esc(L('Stay requests', 'താമസ അഭ്യർത്ഥനകൾ'))}</h4>
+        ${sent.map((r) => requestRow(r, true)).join('')}
+        ${incoming.map((r) => requestRow(r, false)).join('')}` : ''}
+      ${threads.length ? `<h4 class="list-title">${esc(L('Conversations', 'സംഭാഷണങ്ങൾ'))}</h4>` : ''}
+      ${threads.map((th) => {
+        const last = lastOf(th);
+        return `
+        <a class="thread-item ${active && active.id === th.id ? 'is-active' : ''}" href="#/messages/${th.id}">
+          <img class="avatar avatar--md" src="${avatar(other(th), th.id)}" alt="" />
+          <div class="thread-item__main">
+            <div class="thread-item__top"><span class="thread-item__name">${esc(other(th))}</span><span class="thread-item__time">${esc(last ? timeAgo(last.at) : '')}</span></div>
+            <div class="thread-item__preview">${esc(last ? last.text : t('msg.empty'))}</div>
+          </div>
+        </a>`;
+      }).join('')}
     </div>`;
 
   if (!threads.length) {
     return `
   <div class="container msg-wrap">
     ${head}
-    <div class="empty">${icon('message')}<h4>${esc(t('msg.empty'))}</h4><p>${esc(L('When a host accepts your stay request, the conversation opens here.', 'ഒരു ഹോസ്റ്റ് നിങ്ങളുടെ അഭ്യർത്ഥന സ്വീകരിച്ചാൽ സംഭാഷണം ഇവിടെ തുറക്കും.'))}</p></div>
+    ${list}
   </div>`;
   }
 
@@ -975,19 +1040,7 @@ export function messagesView(threadId) {
   <div class="container msg-wrap">
     ${head}
     <div class="msg-layout ${opened ? 'has-thread' : ''}">
-      <div class="thread-list">
-        ${threads.map((th) => {
-          const last = lastOf(th);
-          return `
-          <a class="thread-item ${active && active.id === th.id ? 'is-active' : ''}" href="#/messages/${th.id}">
-            <img class="avatar avatar--md" src="${avatar(other(th), th.id)}" alt="" />
-            <div class="thread-item__main">
-              <div class="thread-item__top"><span class="thread-item__name">${esc(other(th))}</span><span class="thread-item__time">${esc(last ? timeAgo(last.at) : '')}</span></div>
-              <div class="thread-item__preview">${esc(last ? last.text : t('msg.empty'))}</div>
-            </div>
-          </a>`;
-        }).join('')}
-      </div>
+      ${list}
       <div class="thread-pane">
         <div class="thread-pane__head">
           <img class="avatar avatar--md" src="${avatar(other(active), active.id)}" alt="" />
@@ -1338,12 +1391,31 @@ export function postCard(p, opts = {}) {
 
 export function feedView() {
   const posts = store.feedCache();
+  const me = store.currentUser();
+  const mine = me ? (store.photoFor(me.id, 'avatar') || avatar(me.name, me.id)) : '';
+  const body = posts === null
+    ? `<p class="muted" style="text-align:center;padding:30px">…</p>`
+    : posts.length === 0
+      ? `<div class="empty-card">
+           <span class="empty-card__icon">${icon('users')}</span>
+           <h3>${esc(L('No posts yet', 'ഇതുവരെ പോസ്റ്റുകളൊന്നുമില്ല'))}</h3>
+           <p>${esc(L('Be the first — share a photo of where you are or what you discovered today.', 'ആദ്യത്തെയാൾ നിങ്ങളാകൂ — നിങ്ങൾ എവിടെയാണെന്നോ ഇന്ന് കണ്ടെത്തിയതോ ഫോട്ടോയോടെ പങ്കുവെക്കൂ.'))}</p>
+           <button class="btn btn--primary btn--sm" type="button" data-action="new-post">${icon('plus')}${esc(L('Write a post', 'ഒരു പോസ്റ്റ് എഴുതൂ'))}</button>
+         </div>`
+      : posts.map((p) => postCard(p)).join('');
+
   return `
-  <div class="feed-wrap">
-    <div id="feed">
-      ${posts === null ? `<p class="muted" style="text-align:center;padding:30px">…</p>`
-        : posts.map((p) => postCard(p)).join('')}
+  <div class="container feed-wrap">
+    <div class="app-head">
+      <h1>${esc(L('Home', 'ഹോം'))}</h1>
+      <button class="icon-btn" type="button" data-action="new-post" aria-label="${esc(L('New post', 'പുതിയ പോസ്റ്റ്'))}">${icon('plus')}</button>
     </div>
+    <button class="composer-bar" type="button" data-action="new-post">
+      <img class="avatar avatar--md" src="${esc(mine)}" alt="" />
+      <span>${esc(L('Share a photo or a story…', 'ഒരു ഫോട്ടോയോ കഥയോ പങ്കുവെക്കൂ…'))}</span>
+      <span class="composer-bar__img">${icon('image')}</span>
+    </button>
+    <div id="feed">${body}</div>
   </div>`;
 }
 
@@ -1380,30 +1452,89 @@ const personRow = (u, right) => `
     <span><strong>${esc(u.name)}</strong><small>${u.username ? '@' + esc(u.username) : ''}${u.username && u.city ? ' · ' : ''}${esc(u.city || '')}</small></span></a>
     <span class="person__act">${right}</span></div>`;
 
-export function searchResults(q, tab, people) {
-  const query = q.trim().toLowerCase();
-  if (tab === 'people') {
-    if (query.length < 2) return `<p class="muted" style="text-align:center;padding:24px">${esc(L('Type a name, @username or city.', 'പേര്, @username അല്ലെങ്കിൽ നഗരം ടൈപ്പ് ചെയ്യൂ.'))}</p>`;
-    if (people === null) return `<p class="muted" style="text-align:center;padding:24px">…</p>`;
-    return people.length ? people.map((u) => personRow(u, friendBtn(u.friendStatus, u.id))).join('')
-      : `<div class="empty">${icon('users')}<h4>${esc(L('No members found', 'ആരെയും കണ്ടെത്തിയില്ല'))}</h4></div>`;
+export function searchResults(q, people = null) {
+  const query = String(q || '').trim().toLowerCase();
+  const blocked = new Set(store.blockedIds());
+
+  const hostList = allHosts().filter((h) => !blocked.has(h.id) && !blocked.has(h.userId));
+  const hit = (haystack) => haystack.toLowerCase().includes(query);
+
+  if (!query) {
+    return `
+    <section class="res-group">
+      <h4 class="res-group__title">${esc(L('Popular places', 'ജനപ്രിയ സ്ഥലങ്ങൾ'))}</h4>
+      <div class="grid grid--4">${CITIES.slice(0, 8).map(cityCard).join('')}</div>
+    </section>
+    <section class="res-group">
+      <h4 class="res-group__title">${esc(L('Hosts you can write to', 'നിങ്ങൾക്ക് എഴുതാവുന്ന ഹോസ്റ്റുകൾ'))}</h4>
+      <div class="grid grid--hosts">${hostList.slice(0, 4).map(hostCard).join('')}</div>
+    </section>`;
   }
-  if (tab === 'hosts') {
-    const list = allHosts().filter((h) => !query || [h.name, placeOf(h), ...(h.tags || [])].join(' ').toLowerCase().includes(query)).slice(0, 24);
-    return list.length ? `<div class="grid grid--hosts">${list.map(hostCard).join('')}</div>` : empty(L('No hosts found', 'ഹോസ്റ്റുകളെ കണ്ടെത്തിയില്ല'), '');
+
+  const cities = CITIES.filter((c) => hit(`${c.name} ${c.country}`)).slice(0, 8);
+  const citySlugs = new Set(cities.map((c) => c.slug));
+
+  const peopleRows = (people || []).filter((u) => !blocked.has(u.id));
+
+  const nameHosts = hostList.filter((h) => hit(`${h.name} ${placeOf(h)} ${(h.tags || []).join(' ')}`));
+  const placeHosts = hostList.filter((h) => citySlugs.has(h.citySlug));
+  const seen = new Set();
+  const hostHits = [...nameHosts, ...placeHosts].filter((h) => {
+    if (seen.has(h.id)) return false;
+    seen.add(h.id);
+    return true;
+  }).slice(0, 12);
+
+  const placeLabel = cities.length === 1 ? cities[0].name : '';
+  const blocks = [];
+
+  if (cities.length) {
+    blocks.push(`
+    <section class="res-group">
+      <h4 class="res-group__title">${esc(L('Places', 'സ്ഥലങ്ങൾ'))}</h4>
+      <div class="grid grid--4">${cities.map(cityCard).join('')}</div>
+    </section>`);
   }
-  const cities = CITIES.filter((c) => !query || `${c.name} ${c.country}`.toLowerCase().includes(query)).slice(0, 24);
-  return cities.length ? `<div class="grid grid--4">${cities.map(cityCard).join('')}</div>` : empty(L('No cities found', 'നഗരങ്ങളെ കണ്ടെത്തിയില്ല'), '');
+
+  if (peopleRows.length) {
+    blocks.push(`
+    <section class="res-group">
+      <h4 class="res-group__title">${esc(L('People', 'ആളുകൾ'))}</h4>
+      <div class="res-list">${peopleRows.map((u) => personRow(u, friendBtn(u.friendStatus, u.id))).join('')}</div>
+    </section>`);
+  }
+
+  if (hostHits.length) {
+    blocks.push(`
+    <section class="res-group">
+      <h4 class="res-group__title">${esc(placeLabel
+        ? L(`Hosts in ${placeLabel}`, `${placeLabel}-ൽ ഉള്ള ഹോസ്റ്റുകൾ`)
+        : L('Hosts', 'ഹോസ്റ്റുകൾ'))}</h4>
+      <div class="grid grid--hosts">${hostHits.map(hostCard).join('')}</div>
+    </section>`);
+  }
+
+  if (people === null) {
+    blocks.push(`<p class="muted small" style="padding:6px 2px">${esc(L('Searching people…', 'ആളുകളെ തിരയുന്നു…'))}</p>`);
+  }
+
+  if (!blocks.length) {
+    return `<div class="empty">${icon('search')}<h4>${esc(L('Nothing found', 'ഒന്നും കണ്ടെത്തിയില്ല'))}</h4>
+      <p>${esc(L('Try a name, a username or a city.', 'ഒരു പേരോ username-ഓ നഗരമോ ശ്രമിക്കൂ.'))}</p></div>`;
+  }
+
+  return blocks.join('');
 }
 
-export function searchView(q = '', tab = 'people', people = null) {
-  const tabs = [['people', L('People', 'ആളുകൾ')], ['hosts', L('Hosts', 'ഹോസ്റ്റുകൾ')], ['cities', L('Cities', 'നഗരങ്ങൾ')]];
+export function searchView(q = '', people = null) {
   return `
   <div class="container search-wrap">
+    <div class="app-head">
+      <h1>${esc(L('Search', 'തിരയൂ'))}</h1>
+    </div>
     <div class="searchbar">${icon('search')}<input id="search-q" class="input" type="search" autocomplete="off" value="${esc(q)}"
-      placeholder="${esc(L('Search people, hosts, cities', 'ആളുകൾ, ഹോസ്റ്റുകൾ, നഗരങ്ങൾ തിരയൂ'))}" /></div>
-    <div class="seg" id="search-tabs">${tabs.map(([k, label]) => `<button type="button" data-action="search-tab" data-tab="${k}" class="${tab === k ? 'is-on' : ''}">${esc(label)}</button>`).join('')}</div>
-    <div id="search-results">${searchResults(q, tab, people)}</div>
+      placeholder="${esc(L('Search a name, a person or a place', 'പേരോ ആളെയോ സ്ഥലമോ തിരയൂ'))}" /></div>
+    <div id="search-results">${searchResults(q, people)}</div>
   </div>`;
 }
 
@@ -1425,6 +1556,138 @@ export function friendsView(tab = 'friends') {
       <a href="#/friends?tab=requests" class="${tab === 'requests' ? 'is-on' : ''}">${esc(L('Requests', 'അഭ്യർത്ഥനകൾ'))}${d && d.incoming.length ? ` · ${d.incoming.length}` : ''}</a>
     </div>
     ${body}
+  </div>`;
+}
+
+export function profileHome() {
+  const user = store.currentUser();
+  if (!user) return authView('login');
+  const avatarSrc = store.photoFor(user.id, 'avatar') || avatar(user.name, user.id);
+  const coverSrc = store.photoFor(user.id, 'cover') || cover(user.id);
+  const hosting = user.hosting || {};
+  const hostingEnabled = !!hosting.enabled;
+  const trips = store.requestsForUser(user.id) || [];
+  const upcoming = trips.filter((r) => r.status === 'accepted').length;
+  const pending = trips.filter((r) => r.status === 'pending').length;
+
+  const row = (href, ic, label, extra = '', action = '') => `
+    <a class="action-row" ${href ? `href="${href}"` : ''} ${action ? `data-action="${action}"` : ''}>
+      <span class="action-row__ic">${icon(ic)}</span>
+      <span class="action-row__label">${esc(label)}</span>
+      ${extra ? `<span class="action-row__extra">${extra}</span>` : ''}
+      ${icon('chevron')}
+    </a>`;
+
+  return `
+  <div class="container profile-home">
+    <div class="app-head">
+      <h1>${esc(L('Profile', 'പ്രൊഫൈൽ'))}</h1>
+      <a class="icon-btn" href="#/settings" aria-label="${esc(L('Settings', 'സെറ്റിംഗ്സ്'))}">${icon('settings')}</a>
+    </div>
+
+    <section class="profile-card">
+      <img class="profile-card__cover" src="${esc(coverSrc)}" alt="" />
+      <div class="profile-card__body">
+        <img class="profile-card__avatar" src="${esc(avatarSrc)}" alt="${esc(user.name)}" />
+        <h2 class="profile-card__name">${esc(user.name)}</h2>
+        <div class="profile-card__meta">
+          ${user.username ? '@' + esc(user.username) : ''}${user.username && user.city ? ' · ' : ''}${esc(user.city || '')}
+        </div>
+        <div class="chips" style="justify-content:center">
+          ${hostingEnabled
+            ? `<span class="badge badge--accepted">${icon('users')}${esc(L('Hosting', 'ഹോസ്റ്റിംഗ്'))}</span>`
+            : `<span class="badge">${icon('users')}${esc(L('Not hosting', 'ഹോസ്റ്റിംഗ് ഓഫ്'))}</span>`}
+          ${user.emailVerified ? `<span class="badge badge--verified">${icon('shield')}${esc(t('host.verified'))}</span>` : ''}
+          ${user.role === 'admin' ? `<span class="badge badge--women">${icon('shield')}${esc(t('nav.admin'))}</span>` : ''}
+        </div>
+      </div>
+      <div class="profile-card__stats">
+        <a href="#/dashboard"><strong>${trips.length}</strong><span>${esc(L('Trips', 'യാത്രകൾ'))}</span></a>
+        <a href="#/dashboard"><strong>${pending}</strong><span>${esc(L('Pending', 'കാത്തിരിക്കുന്നു'))}</span></a>
+        <a href="#/dashboard"><strong>${upcoming}</strong><span>${esc(L('Upcoming', 'വരാനിരിക്കുന്ന'))}</span></a>
+      </div>
+      <div class="profile-card__actions">
+        <a class="btn btn--primary btn--sm" href="#/dashboard/profile">${icon('users')}${esc(L('Edit profile', 'പ്രൊഫൈൽ എഡിറ്റ്'))}</a>
+        <a class="btn btn--outline btn--sm" href="#/member/${user.id}">${icon('eye')}${esc(L('View public profile', 'പൊതു പ്രൊഫൈൽ'))}</a>
+      </div>
+    </section>
+
+    <section class="action-list">
+      ${row('#/dashboard', 'calendar', L('My stay requests', 'എന്റെ സ്റ്റേ അഭ്യർത്ഥനകൾ'), pending ? `<span class="badge badge--pending">${pending}</span>` : '')}
+      ${row('#/messages', 'message', t('msg.title'))}
+      ${row('#/friends', 'users', L('Friends', 'ഫ്രണ്ട്സ്'))}
+      ${row('#/form-c', 'shield', L('Form C checklist', 'ഫോം C ചെക്ക്ലിസ്റ്റ്'))}
+      ${row('#/safety', 'shield', L('Safety', 'സുരക്ഷ'))}
+      ${user.role === 'admin' ? row('#/admin', 'shield', t('nav.admin')) : ''}
+      ${row('#/settings', 'settings', L('Settings', 'സെറ്റിംഗ്സ്'))}
+    </section>
+
+    <button class="btn btn--outline btn--block" type="button" data-action="logout">${icon('logout')}${esc(t('nav.logout'))}</button>
+  </div>`;
+}
+
+export function settingsPage() {
+  const user = store.currentUser();
+  if (!user) return authView('login');
+  return `
+  <div class="container settings-page">
+    <div class="app-head">
+      <a class="icon-btn" href="#/me" aria-label="${esc(L('Back', 'തിരികെ'))}">${icon('arrowBack')}</a>
+      <h1>${esc(L('Settings', 'സെറ്റിംഗ്സ്'))}</h1>
+    </div>
+
+    <section class="card settings-card">
+      <h4>${esc(t('set.prefs'))}</h4>
+      <label class="field"><span class="label">${esc(t('nav.language'))}</span>
+        <select class="select lang-pick" aria-label="${esc(t('nav.language'))}">${LANGS.map((l) => `<option value="${l.code}" ${l.code === getLang() ? 'selected' : ''}>${esc(l.native)}</option>`).join('')}</select></label>
+      <div class="settings-row"><span>${esc(t('nav.theme'))}</span>
+        <button class="btn btn--outline btn--sm" type="button" data-action="toggle-theme">${icon(store.get().theme === 'dark' ? 'sun' : 'moon')}${esc(store.get().theme === 'dark' ? L('Light', 'ലൈറ്റ്') : L('Dark', 'ഡാർക്ക്'))}</button></div>
+      <label class="check"><input type="checkbox" name="notify" ${user.notify === false ? '' : 'checked'} />${esc(t('set.notify'))}</label>
+    </section>
+
+    <section class="card settings-card">
+      <h4>${esc(t('set.account'))}</h4>
+      <div class="settings-row"><span>${esc(user.email)}</span>${user.emailVerified ? `<span class="badge badge--verified">${icon('shield')}${esc(t('host.verified'))}</span>` : ''}</div>
+      <div class="settings-row"><span>${esc(user.username ? '@' + user.username : '')}</span></div>
+      <a class="btn btn--outline btn--block btn--sm" href="#/dashboard/profile">${icon('users')}${esc(L('Edit profile', 'പ്രൊഫൈൽ എഡിറ്റ്'))}</a>
+    </section>
+
+    <form class="card settings-card" id="password-form" style="display:grid;gap:16px">
+      <div class="form-section__head" style="padding-top:0">
+        <h4>${esc(t('dash.security'))}</h4>
+        <p class="tiny muted">${esc(t('auth.changePassword'))}</p>
+      </div>
+      <div class="field"><label for="p-current">${esc(t('auth.currentPassword'))}</label>
+        <input class="input" id="p-current" name="current" type="password" required autocomplete="current-password" /></div>
+      <div class="field"><label for="p-new">${esc(t('auth.newPassword'))}</label>
+        <input class="input" id="p-new" name="next" type="password" minlength="8" required autocomplete="new-password" /></div>
+      <p class="field-error" id="password-error" hidden></p>
+      <div class="row row--wrap" style="gap:8px">
+        <button class="btn btn--outline" type="submit">${icon('lock')}${esc(t('auth.changePassword'))}</button>
+        ${store.isRemote() ? `<button class="btn btn--ghost btn--sm" type="button" data-action="test-email">${icon('message')}${esc(t('mail.test'))}</button>` : ''}
+      </div>
+    </form>
+
+    <section class="card settings-card">
+      <h4>${esc(t('set.blocked'))}</h4>
+      ${(user.blocks || []).length ? (user.blocks || []).map((id) => `<div class="settings-row"><span>${esc(nameFor(id))}</span><button class="btn btn--outline btn--sm" data-action="unblock-user" data-id="${id}">${esc(t('set.unblock'))}</button></div>`).join('') : `<p class="small muted">${esc(t('set.noneBlocked'))}</p>`}
+    </section>
+
+    <section class="card settings-card">
+      <h4>${esc(L('App', 'ആപ്പ്'))}</h4>
+      <div class="settings-row"><span>${esc(L('Version', 'പതിപ്പ്'))}</span><span class="small muted">1.0.0</span></div>
+      <div class="settings-row"><span>${esc(L('Server', 'സെർവർ'))}</span><span class="small muted">${esc(store.isRemote() ? L('connected', 'കണക്റ്റ് ചെയ്തു') : L('offline preview', 'ഓഫ്ലൈൻ'))}</span></div>
+      <div class="settings-row"><span>${esc(t('pwa.install'))}</span><button class="btn btn--outline btn--sm install-btn" type="button" data-action="install-app">${icon('plus')}${esc(t('pwa.install'))}</button></div>
+    </section>
+
+    <button class="btn btn--outline btn--block" type="button" data-action="logout">${icon('logout')}${esc(t('nav.logout'))}</button>
+
+    <form class="card settings-card" id="delete-account-form" style="border-color:#F3C7C3">
+      <h4>${esc(t('set.delete'))}</h4>
+      <p class="small muted">${esc(t('set.deleteHint'))}</p>
+      <input class="input" type="password" name="password" required placeholder="${esc(t('auth.currentPassword'))}" autocomplete="current-password" />
+      <button class="btn btn--danger" type="submit">${esc(t('set.delete'))}</button>
+    </form>
   </div>`;
 }
 

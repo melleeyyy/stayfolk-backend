@@ -15,6 +15,7 @@ const hostById = (id) => store.hostById(id);
 
 const $header = document.getElementById('site-header');
 const $footer = document.getElementById('site-footer');
+const $nav = document.getElementById('app-nav');
 const $main = document.getElementById('main');
 const $toast = document.getElementById('toast-root');
 const $modal = document.getElementById('modal-root');
@@ -28,114 +29,17 @@ const AUTH_PATHS = new Set(['login', 'signup', 'forgot', 'reset', 'verify']);
 /* --------------------------------------------------------------- chrome */
 
 function headerHTML() {
-  const user = store.currentUser();
-  const lang = getLang();
-  const theme = store.get().theme;
-  const path = currentPath();
-
-  const link = (href, label, key) =>
-    `<a href="${href}" class="${path === key ? 'is-active' : ''}">${esc(label)}</a>`;
-
   return `
   <div class="container header-inner">
     <a class="brand" href="#/" aria-label="StayFolk">
       ${BRAND_MARK}<span>StayFolk</span>
     </a>
-
-    <nav class="nav" aria-label="Main">
-      ${user ? link('#/', t('nav.home'), '') + link('#/search', Lx('Search', 'തിരയൂ'), 'search') : ''}
-      ${link('#/explore', t('nav.explore'), 'explore')}
-      ${link('#/cities', t('nav.cities'), 'cities')}
-      ${link('#/how', t('nav.how'), 'how')}
-      ${link('#/safety', t('nav.safety'), 'safety')}
-      ${user ? link('#/dashboard', t('nav.dashboard'), 'dashboard') : ''}
-      ${user ? link('#/messages', t('nav.messages'), 'messages') : ''}
-    </nav>
-
-    <div class="header-actions">
-      <label class="lang-select ${user ? 'hide-sm' : ''}" title="${esc(t('nav.language'))}">
-        ${icon('globe')}
-        <select id="lang-select" aria-label="${esc(t('nav.language'))}">
-          ${LANGS.map((l) => `<option value="${l.code}" ${l.code === lang ? 'selected' : ''}>${esc(l.native)}</option>`).join('')}
-        </select>
-      </label>
-
-      <button class="btn btn--outline btn--sm install-btn hide-sm" data-action="install-app">
-        ${icon('plus')}${esc(t('pwa.install'))}
-      </button>
-
-      <button class="icon-btn hide-sm" data-action="toggle-theme" title="${esc(t('nav.theme'))}" aria-label="${esc(t('nav.theme'))}">
-        ${icon(theme === 'dark' ? 'sun' : 'moon')}
-      </button>
-
-      ${user
-        ? `<button class="icon-btn icon-btn--badge" data-action="open-notifications" aria-label="${esc(Lx('Notifications', 'അറിയിപ്പുകൾ'))}" style="position:relative">${icon('bell')}${user.pendingFriends ? `<b class="badge-dot">${user.pendingFriends}</b>` : ''}</button>
-           <a class="icon-btn" href="#/me" title="${esc(user.name)}" style="width:auto;padding:0 4px;border:0">
-             <img class="avatar" src="${store.photoFor(user.id, 'avatar') || avatar(user.name, user.id)}" alt="${esc(user.name)}" />
-           </a>`
-        : `<a class="btn btn--ghost btn--sm btn--login" href="#/login">${esc(t('nav.login'))}</a>
-           <a class="btn btn--primary btn--sm" href="#/signup">${esc(t('nav.signup'))}</a>`}
-
-      <button class="icon-btn menu-toggle" data-action="toggle-menu" aria-label="${esc(t('nav.menu'))}" aria-expanded="false">
-        ${icon('menu')}
-      </button>
-    </div>
-  </div>
-
-  <div class="mobile-nav" id="mobile-nav">
-    <a href="#/explore">${esc(t('nav.explore'))}</a>
-    <a href="#/cities">${esc(t('nav.cities'))}</a>
-    <a href="#/how">${esc(t('nav.how'))}</a>
-    <a href="#/safety">${esc(t('nav.safety'))}</a>
-    ${user ? `<a href="#/dashboard">${esc(t('nav.dashboard'))}</a><a href="#/messages">${esc(t('nav.messages'))}</a>` : ''}
-    ${user && user.role === 'admin' ? `<a href="#/admin">${esc(t('nav.admin'))}</a>` : ''}
-    <div class="mobile-nav__actions">
-      <button class="btn btn--outline btn--block install-btn" data-action="install-app">${icon('plus')}${esc(t('pwa.install'))}</button>
-      ${user
-        ? `<button class="btn btn--outline btn--block" data-action="logout">${esc(t('nav.logout'))}</button>`
-        : `<a class="btn btn--outline btn--block" href="#/login">${esc(t('nav.login'))}</a>
-           <a class="btn btn--primary btn--block" href="#/signup">${esc(t('nav.signup'))}</a>`}
-    </div>
   </div>`;
 }
 
 function footerHTML() {
-  return `
-  <div class="container">
-    <div class="footer-grid">
-      <div class="footer-col">
-        <a class="brand" href="#/" style="margin-bottom:12px">${BRAND_MARK}<span>StayFolk</span></a>
-        <p class="small" style="max-width:34ch">${esc(t('footer.about'))}</p>
-        <p class="tiny muted" style="margin-top:12px">${esc(t('footer.made'))}</p>
-      </div>
-      <div class="footer-col">
-        <h5>${esc(t('footer.explore'))}</h5>
-        <a href="#/explore">${esc(t('nav.explore'))}</a>
-        <a href="#/cities">${esc(t('nav.cities'))}</a>
-        <a href="#/how">${esc(t('nav.how'))}</a>
-      </div>
-      <div class="footer-col">
-        <h5>${esc(t('footer.support'))}</h5>
-        <a href="#/safety">${esc(t('nav.safety'))}</a>
-        <a href="#/form-c">${esc(t('nav.formc'))}</a>
-        <a href="#/signup">${esc(t('cta.host'))}</a>
-        <a href="mailto:hello@stayfolk.example">${esc(t('footer.contact'))}</a>
-      </div>
-      <div class="footer-col">
-        <h5>${esc(t('footer.legal'))}</h5>
-        <a href="#/safety">${esc(t('footer.terms'))}</a>
-        <a href="#/safety">${esc(t('footer.privacy'))}</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>${esc(t('footer.rights'))}</span>
-      <span class="build-stamp">${esc(BUILD)}</span>
-      <span>${esc(langMeta(getLang()).native)}</span>
-    </div>
-  </div>`;
+  return '';
 }
-
-/* --------------------------------------------------------------- router */
 
 function bottomNavHTML() {
   const user = store.currentUser();
@@ -145,10 +49,10 @@ function bottomNavHTML() {
     const mine = store.photoFor(user.id, 'avatar') || avatar(user.name, user.id);
     return `<nav class="bottom-nav is-5" aria-label="Main">
       ${it('#/', 'home', t('nav.home'), p === '')}
-      ${it('#/search', 'search', Lx('Search', 'തിരയൂ'), p === 'search' || p === 'explore' || p === 'cities' || p === 'city')}
+      ${it('#/search', 'search', Lx('Search', 'തിരയൂ'), p === 'search' || p === 'explore' || p === 'cities' || p === 'city' || p === 'host')}
       ${store.isRemote() ? `<button class="bn-plus" data-action="new-post" aria-label="${esc(Lx('New post', 'പുതിയ പോസ്റ്റ്'))}">${icon('plus')}</button>` : it('#/explore', 'compass', t('nav.explore'), p === 'explore')}
       ${it('#/messages', 'message', t('msg.title'), p === 'messages')}
-      <a href="#/me" class="${p === 'me' || p === 'member' || p === 'friends' || p === 'dashboard' ? 'is-active' : ''}"><img class="avatar avatar--xs" src="${esc(mine)}" alt="" /><span>${esc(Lx('Profile', 'പ്രൊഫൈൽ'))}</span></a>
+      <a href="#/me" class="${p === 'me' || p === 'member' || p === 'friends' || p === 'dashboard' || p === 'settings' ? 'is-active' : ''}"><img class="avatar avatar--xs" src="${esc(mine)}" alt="" /><span>${esc(Lx('Profile', 'പ്രൊഫൈൽ'))}</span></a>
     </nav>`;
   }
   return `<nav class="bottom-nav" aria-label="Main">
@@ -172,19 +76,22 @@ function replaceCard(post, opts) {
 async function updateSearch() {
   const box = document.getElementById('search-results');
   if (!box) return;
-  const { q, tab } = searchState;
-  if (tab !== 'people' || q.trim().length < 2) { box.innerHTML = V.searchResults(q, tab, []); return; }
-  box.innerHTML = V.searchResults(q, tab, null);
+  const q = searchState.q;
+  if (!q.trim()) {
+    box.innerHTML = V.searchResults(q, null);
+    return;
+  }
+  box.innerHTML = V.searchResults(q, null);
   try {
     const people = await store.searchPeople(q.trim());
-    if (searchState.q === q && searchState.tab === 'people') {
+    if (searchState.q === q) {
       searchState.people = people;
       const b = document.getElementById('search-results');
-      if (b) b.innerHTML = V.searchResults(q, 'people', people);
+      if (b) b.innerHTML = V.searchResults(q, people);
     }
   } catch {
     const b = document.getElementById('search-results');
-    if (b) b.innerHTML = V.searchResults(q, 'people', []);
+    if (b) b.innerHTML = V.searchResults(q, []);
   }
 }
 
@@ -230,8 +137,7 @@ function route() {
       break;
     }
     case 'search': {
-      if (!store.currentUser() && searchState.tab === 'people') searchState.tab = 'hosts';
-      html = V.searchView(searchState.q, searchState.tab, searchState.people);
+      html = V.searchView(searchState.q, searchState.people);
       title = `${Lx('Search', 'തിരയൂ')} — StayFolk`;
       setTimeout(() => { const i = document.getElementById('search-q'); if (i) { i.focus(); if (searchState.q) updateSearch(); } }, 0);
       break;
@@ -268,9 +174,20 @@ function route() {
       title = h ? `${h.name} — StayFolk` : 'StayFolk';
       break;
     }
-    case 'me':
+    case 'me': {
+      if (!store.currentUser()) { html = V.authView('login'); title = 'StayFolk'; break; }
+      html = V.profileHome();
+      title = `${(store.currentUser() || {}).name || 'Profile'} — StayFolk`;
+      break;
+    }
+    case 'settings': {
+      if (!store.currentUser()) { html = V.authView('login'); title = 'StayFolk'; break; }
+      html = V.settingsPage();
+      title = `Settings — StayFolk`;
+      break;
+    }
     case 'member': {
-      const id = root === 'me' ? (store.currentUser() || {}).id : segs[1];
+      const id = segs[1];
       const data = store.cachedMember(id);
       if (!store.currentUser()) { html = V.authView('login'); title = 'StayFolk'; break; }
       if (data) html = V.memberView(id, data);
@@ -343,7 +260,8 @@ function route() {
   document.title = title;
   $main.innerHTML = `<div class="view-enter">${html}</div>`;
   $header.innerHTML = headerHTML();
-  $footer.innerHTML = footerHTML() + bottomNavHTML();
+  $footer.innerHTML = footerHTML();
+  if ($nav) $nav.innerHTML = bottomNavHTML();
 
   const key = location.hash;
   if (key !== lastScrollKey) {
