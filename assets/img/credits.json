@@ -1,0 +1,160 @@
+{
+ "cities": {
+  "kochi": {
+   "file": "assets/img/cities/kochi.jpg",
+   "title": "Kochi_Skyline.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Fsquares (The Ibrahims)",
+   "source": ""
+  },
+  "bengaluru": {
+   "file": "assets/img/cities/bengaluru.jpg",
+   "title": "UB_City,_Bangalore.JPG",
+   "license": "CC BY-SA 4.0",
+   "author": "Prateek Karandikar",
+   "source": ""
+  },
+  "goa": {
+   "file": "assets/img/cities/goa.jpg",
+   "title": "BeachFun.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Sam 8393",
+   "source": ""
+  },
+  "mumbai": {
+   "file": "assets/img/cities/mumbai.jpg",
+   "title": "Mumbai_Bandra-Worli_Sea_Link.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Rutiknatekar",
+   "source": ""
+  },
+  "jaipur": {
+   "file": "assets/img/cities/jaipur.jpg",
+   "title": "East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Chainwit.",
+   "source": ""
+  },
+  "lisbon": {
+   "file": "assets/img/cities/lisbon.jpg",
+   "title": "Lisbon_(36831596786)_(cropped).jpg",
+   "license": "CC BY 2.0",
+   "author": "Deensel",
+   "source": ""
+  },
+  "barcelona": {
+   "file": "assets/img/cities/barcelona.jpg",
+   "title": "Evening_light_over_Barcelona.jpg",
+   "license": "CC BY 2.0",
+   "author": "M McBey",
+   "source": ""
+  },
+  "berlin": {
+   "file": "assets/img/cities/berlin.jpg",
+   "title": "Museumsinsel_Berlin_Juli_2021_1_(cropped)_b.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "File:Museumsinsel Berlin Juli 2021 1 (cropped).jpg: Kasa Fue\nderivative work: Georgfotoart",
+   "source": ""
+  },
+  "paris": {
+   "file": "assets/img/cities/paris.jpg",
+   "title": "La_Tour_Eiffel_vue_de_la_Tour_Saint-Jacques,_Paris_ao\u00fbt_2014_(2).jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Yann Caradec from Paris, France",
+   "source": ""
+  },
+  "prague": {
+   "file": "assets/img/cities/prague.jpg",
+   "title": "Prague_(6365119737).jpg",
+   "license": "CC BY 2.0",
+   "author": "Moyan Brenn from Italy",
+   "source": ""
+  },
+  "istanbul": {
+   "file": "assets/img/cities/istanbul.jpg",
+   "title": "Historical_peninsula_and_modern_skyline_of_Istanbul.jpg",
+   "license": "CC0",
+   "author": "Hunanuk",
+   "source": ""
+  },
+  "dubai": {
+   "file": "assets/img/cities/dubai.jpg",
+   "title": "Burj_Khalifa_2021.jpg",
+   "license": "",
+   "author": "",
+   "source": ""
+  },
+  "tokyo": {
+   "file": "assets/img/cities/tokyo.jpg",
+   "title": "Skyscrapers_of_Shinjuku_2009_January.jpg",
+   "license": "CC BY-SA 3.0",
+   "author": "Morio",
+   "source": ""
+  },
+  "seoul": {
+   "file": "assets/img/cities/seoul.jpg",
+   "title": "\uc911\ud654\uc804\uc758_\ub0ae.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Eunmi Park",
+   "source": ""
+  },
+  "bangkok": {
+   "file": "assets/img/cities/bangkok.jpg",
+   "title": "4Y1A1159_Bangkok_(33536795515).jpg",
+   "license": "CC BY 2.0",
+   "author": "Ninara from Helsinki, Finland",
+   "source": ""
+  },
+  "mexico-city": {
+   "file": "assets/img/cities/mexico-city.jpg",
+   "title": "Sobrevuelos_CDMX_HJ2A4913_(25514321687)_(cropped).jpg",
+   "license": "CC0",
+   "author": "Gobierno CDMX",
+   "source": ""
+  },
+  "cape-town": {
+   "file": "assets/img/cities/cape-town.jpg",
+   "title": "Camps_bay_(53460319478)_(cropped).jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Der Berzerker from Washington, DC, USA",
+   "source": ""
+  },
+  "buenos-aires": {
+   "file": "assets/img/cities/buenos-aires.jpg",
+   "title": "Puerto_Madero,_Buenos_Aires_(40689219792)_(cropped).jpg",
+   "license": "CC BY 2.0",
+   "author": "Deensel",
+   "source": ""
+  }
+ },
+ "welcome": {
+  "welcome-1": {
+   "file": "assets/img/welcome-1.jpg",
+   "title": "Kochi_Skyline.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Fsquares (The Ibrahims)",
+   "source": ""
+  },
+  "welcome-2": {
+   "file": "assets/img/welcome-2.jpg",
+   "title": "Lisbon_(36831596786)_(cropped).jpg",
+   "license": "CC BY 2.0",
+   "author": "Deensel",
+   "source": ""
+  },
+  "welcome-3": {
+   "file": "assets/img/welcome-3.jpg",
+   "title": "Skyscrapers_of_Shinjuku_2009_January.jpg",
+   "license": "CC BY-SA 3.0",
+   "author": "Morio",
+   "source": ""
+  },
+  "welcome-4": {
+   "file": "assets/img/welcome-4.jpg",
+   "title": "Historical_peninsula_and_modern_skyline_of_Istanbul.jpg",
+   "license": "CC0",
+   "author": "Hunanuk",
+   "source": ""
+  }
+ }
+}

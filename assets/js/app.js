@@ -7,7 +7,7 @@ import { LANGS, setLang, getLang, langMeta, t, missingKeys } from './i18n.js';
 import * as store from './store.js';
 import * as V from './views.js';
 import { icon, esc } from './views.js';
-import { BRAND_MARK, avatar } from './media.js';
+import { BRAND_MARK, avatar, WELCOME_PHOTOS } from './media.js';
 import { HOSTS } from './data.js';
 
 // hosts can come from the server (real members) or the bundled seed list
@@ -29,11 +29,26 @@ const AUTH_PATHS = new Set(['login', 'signup', 'forgot', 'reset', 'verify']);
 /* --------------------------------------------------------------- chrome */
 
 function headerHTML() {
+  const user = store.currentUser();
+  const p = currentPath();
+  const isSelfProfile = p === 'me' || (p === 'member' && user && location.hash.includes(user.id));
+
+  let right = '';
+  if (p === '') {
+    const pendingStays = user ? (store.requestsForHost(user.id) || []).filter((r) => r.status === 'pending').length : 0;
+    const unread = user ? (Number(user.pendingFriends) || 0) + pendingStays : 0;
+    right = `<a class="icon-btn" href="#/notifications" aria-label="${esc(Lx('Notifications', 'അറിയിപ്പുകൾ'))}">
+      ${icon('bell')}${unread ? `<b class="badge-dot">${unread}</b>` : ''}</a>`;
+  } else if (isSelfProfile) {
+    right = `<a class="icon-btn" href="#/settings" aria-label="${esc(Lx('Settings', 'സെറ്റിംഗ്സ്'))}">${icon('settings')}</a>`;
+  }
+
   return `
   <div class="container header-inner">
     <a class="brand" href="#/" aria-label="StayFolk">
       ${BRAND_MARK}<span>StayFolk</span>
     </a>
+    <span class="header-right">${right}</span>
   </div>`;
 }
 
@@ -45,21 +60,25 @@ function bottomNavHTML() {
   const user = store.currentUser();
   const p = currentPath();
   const it = (href, ic, label, on) => `<a href="${href}" class="${on ? 'is-active' : ''}">${icon(ic)}<span>${esc(label)}</span></a>`;
-  if (user) {
-    const mine = store.photoFor(user.id, 'avatar') || avatar(user.name, user.id);
-    return `<nav class="bottom-nav is-5" aria-label="Main">
+  const exploreOn = ['explore', 'search', 'cities', 'city', 'host'].includes(p);
+
+  if (!user) {
+    return `<nav class="bottom-nav" aria-label="Main">
       ${it('#/', 'home', t('nav.home'), p === '')}
-      ${it('#/search', 'search', Lx('Search', 'തിരയൂ'), p === 'search' || p === 'explore' || p === 'cities' || p === 'city' || p === 'host')}
-      ${store.isRemote() ? `<button class="bn-plus" data-action="new-post" aria-label="${esc(Lx('New post', 'പുതിയ പോസ്റ്റ്'))}">${icon('plus')}</button>` : it('#/explore', 'compass', t('nav.explore'), p === 'explore')}
-      ${it('#/messages', 'message', t('msg.title'), p === 'messages')}
-      <a href="#/me" class="${p === 'me' || p === 'member' || p === 'friends' || p === 'dashboard' || p === 'settings' ? 'is-active' : ''}"><img class="avatar avatar--xs" src="${esc(mine)}" alt="" /><span>${esc(Lx('Profile', 'പ്രൊഫൈൽ'))}</span></a>
+      ${it('#/explore', 'search', Lx('Explore', 'എക്സ്പ്ലോർ'), exploreOn)}
+      ${it('#/how', 'globe', t('nav.how'), p === 'how')}
+      ${it('#/login', 'users', t('nav.login'), p === 'login' || p === 'signup')}
     </nav>`;
   }
-  return `<nav class="bottom-nav" aria-label="Main">
+
+  const mine = store.photoFor(user.id, 'avatar') || avatar(user.name, user.id);
+  const profileOn = ['me', 'member', 'friends', 'dashboard', 'settings', 'notifications'].includes(p);
+  return `<nav class="bottom-nav is-5" aria-label="Main">
     ${it('#/', 'home', t('nav.home'), p === '')}
-    ${it('#/explore', 'search', t('nav.explore'), p === 'explore' || p === 'host' || p === 'cities' || p === 'city')}
-    ${it('#/how', 'globe', t('nav.how'), p === 'how')}
-    ${it('#/login', 'users', t('nav.login'), p === 'login' || p === 'signup')}
+    ${it('#/explore', 'search', Lx('Explore', 'എക്സ്പ്ലോർ'), exploreOn)}
+    <button class="bn-plus" data-action="new-post" aria-label="${esc(Lx('New post', 'പുതിയ പോസ്റ്റ്'))}">${icon('plus')}<span>${esc(Lx('Post', 'പോസ്റ്റ്'))}</span></button>
+    ${it('#/messages', 'message', t('msg.title'), p === 'messages')}
+    <a href="#/me" class="${profileOn ? 'is-active' : ''}"><img class="avatar avatar--xs" src="${esc(mine)}" alt="" /><span>${esc(Lx('Profile', 'പ്രൊഫൈൽ'))}</span></a>
   </nav>`;
 }
 
@@ -93,6 +112,33 @@ async function updateSearch() {
     const b = document.getElementById('search-results');
     if (b) b.innerHTML = V.searchResults(q, []);
   }
+}
+
+
+/** Current /explore filters, so the filter sheet opens with them filled in. */
+
+/** Keep the Android status and navigation bars in step with the app theme. */
+function syncNativeChrome() {
+  try {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    if (window.StayFolkNative && window.StayFolkNative.setChrome) {
+      window.StayFolkNative.setChrome(dark);
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0A0D14' : '#FFFFFF');
+  } catch (e) { /* browser */ }
+}
+
+function exploreQuery() {
+  const { query } = parseRoute();
+  return {
+    city: query.get('city') || '',
+    guests: query.get('guests') || '',
+    language: query.get('language') || '',
+    verified: query.get('verified') === '1',
+    women: query.get('women') === '1',
+    sort: query.get('sort') || 'rating',
+  };
 }
 
 function currentPath() {
@@ -136,10 +182,15 @@ function route() {
       }
       break;
     }
-    case 'search': {
-      html = V.searchView(searchState.q, searchState.people);
-      title = `${Lx('Search', 'തിരയൂ')} — StayFolk`;
-      setTimeout(() => { const i = document.getElementById('search-q'); if (i) { i.focus(); if (searchState.q) updateSearch(); } }, 0);
+    case 'search':
+      location.replace('#/explore');
+      html = V.exploreView({});
+      break;
+    case 'notifications': {
+      if (!store.currentUser()) { html = V.authView('login'); break; }
+      if (store.isRemote() && !store.friendsCache()) store.loadFriends().then(() => route()).catch(() => {});
+      html = V.notificationsView();
+      title = `${Lx('Notifications', 'അറിയിപ്പുകൾ')} — StayFolk`;
       break;
     }
     case 'friends': {
@@ -174,10 +225,18 @@ function route() {
       title = h ? `${h.name} — StayFolk` : 'StayFolk';
       break;
     }
-    case 'me': {
+    case 'me':
+    case 'member': {
       if (!store.currentUser()) { html = V.authView('login'); title = 'StayFolk'; break; }
-      html = V.profileHome();
-      title = `${(store.currentUser() || {}).name || 'Profile'} — StayFolk`;
+      const id = root === 'me' ? (store.currentUser() || {}).id : segs[1];
+      const data = store.cachedMember(id);
+      if (data) html = V.memberView(id, data);
+      else if (memberFail[id]) html = V.notFoundView();
+      else {
+        html = V.memberView(id, null);
+        store.fetchMember(id).then(() => route()).catch(() => { memberFail[id] = true; route(); });
+      }
+      title = `${data ? data.member.name : 'StayFolk'} — StayFolk`;
       break;
     }
     case 'settings': {
@@ -337,6 +396,7 @@ document.addEventListener('click', async (e) => {
       const next = store.get().theme === 'dark' ? 'light' : 'dark';
       store.setTheme(next);
       document.documentElement.dataset.theme = next;
+      syncNativeChrome();
       $header.innerHTML = headerHTML();
       break;
     }
@@ -406,6 +466,17 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'new-post': { openModal(V.postModal()); break; }
+    case 'open-filters': { openModal(V.filterSheet(exploreQuery())); break; }
+    case 'server-settings': {
+      try {
+        if (window.StayFolkNative && window.StayFolkNative.openServerSettings) {
+          window.StayFolkNative.openServerSettings();
+        } else {
+          toast(Lx('Open the StayFolk app to change the server.', 'സെർവർ മാറ്റാൻ StayFolk ആപ്പ് തുറക്കുക.'), 'error');
+        }
+      } catch (e) { /* ignore */ }
+      break;
+    }
     case 'open-notifications': { openNotifications(); break; }
     case 'like-post': {
       try { replaceCard(await store.likePost(el.dataset.id)); } catch (err) { toast(err.message, 'error'); }
@@ -998,12 +1069,8 @@ const ONB = {
   },
 };
 
-const ONB_ART = [
-  '<svg viewBox="0 0 320 220" role="img" aria-label=""><rect width="320" height="220" rx="24" fill="#DCE8FF"/><circle cx="252" cy="58" r="26" fill="#FFC857"/><path d="M0 170 80 78l52 62 40-46 148 126z" fill="#7AA5FB"/><path d="M0 192 62 130l58 50 72-62 128 102z" fill="#3A79F7"/><path d="M0 220v-28c60-20 120-10 180 0s100 10 140-6v34z" fill="#2FB67C"/><circle cx="150" cy="146" r="10" fill="#1B2A4A"/><rect x="140" y="156" width="20" height="34" rx="9" fill="#1B2A4A"/><rect x="129" y="160" width="14" height="24" rx="6" fill="#FF7A59"/><path d="M215 60c10-8 20-8 30 0M232 44c8-6 16-6 24 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
-  '<svg viewBox="0 0 320 220" role="img" aria-label=""><rect width="320" height="220" rx="24" fill="#FFE9D6"/><circle cx="60" cy="52" r="22" fill="#FFC857"/><path d="M76 112 160 46l84 66z" fill="#FF7A59"/><rect x="94" y="112" width="132" height="78" fill="#fff"/><rect x="146" y="138" width="30" height="52" rx="4" fill="#3A79F7"/><rect x="106" y="128" width="28" height="24" rx="3" fill="#DCE8FF"/><rect x="186" y="128" width="28" height="24" rx="3" fill="#DCE8FF"/><path d="M160 100c-12-9-18-16-12-22 4-4 10-2 12 3 2-5 8-7 12-3 6 6 0 13-12 22z" fill="#fff"/><path d="M0 220v-30c70-14 130-8 190 0s90 6 130-4v34z" fill="#2FB67C"/></svg>',
-  '<svg viewBox="0 0 320 220" role="img" aria-label=""><rect width="320" height="220" rx="24" fill="#DDF5EA"/><circle cx="110" cy="120" r="16" fill="#1B2A4A"/><rect x="92" y="138" width="36" height="52" rx="16" fill="#3A79F7"/><circle cx="210" cy="120" r="16" fill="#1B2A4A"/><rect x="192" y="138" width="36" height="52" rx="16" fill="#FF7A59"/><rect x="60" y="40" width="96" height="44" rx="14" fill="#fff"/><path d="M90 84l-8 14 22-14z" fill="#fff"/><rect x="170" y="62" width="92" height="40" rx="14" fill="#3A79F7"/><path d="M236 102l10 14-24-14z" fill="#3A79F7"/><circle cx="82" cy="62" r="4" fill="#7AA5FB"/><circle cx="108" cy="62" r="4" fill="#7AA5FB"/><circle cx="134" cy="62" r="4" fill="#7AA5FB"/><path d="M0 220v-24h320v24z" fill="#2FB67C"/></svg>',
-  '<svg viewBox="0 0 320 220" role="img" aria-label=""><rect width="320" height="220" rx="24" fill="#E8E4FF"/><path d="M160 30 232 58v54c0 42-30 64-72 80-42-16-72-38-72-80V58z" fill="#3A79F7"/><path d="M122 112l26 26 50-56" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="64" cy="64" r="6" fill="#FFC857"/><circle cx="262" cy="150" r="8" fill="#FF7A59"/><circle cx="248" cy="46" r="5" fill="#2FB67C"/></svg>',
-];
+const ONB_ART = WELCOME_PHOTOS.map((src, i) =>
+  `<img class="onb__photo" src="${src}" alt="" width="720" height="495" decoding="async" />`);
 
 let onbIndex = 0;
 
@@ -1065,6 +1132,7 @@ async function boot() {
   setLang(s.lang || 'en');
   applyLanguage();
   document.documentElement.dataset.theme = s.theme || 'light';
+  syncNativeChrome();
 
   if (!location.hash) location.hash = '#/';
   route();

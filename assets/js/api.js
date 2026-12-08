@@ -39,15 +39,23 @@ export const api = {
 
 /** Returns the bootstrap payload when a real server answers, otherwise null. */
 export async function detect() {
-  try {
-    const res = await fetch('api/bootstrap', {
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-    });
-    const type = res.headers.get('content-type') || '';
-    if (!res.ok || !type.includes('application/json')) return null;
-    return await res.json();
-  } catch {
-    return null;
+  // The backend can be cold (Render free plan sleeps), so a single failure
+  // must not push the app into browser-only mode for the whole session.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch('api/bootstrap', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
+      const type = res.headers.get('content-type') || '';
+      if (!res.ok || !type.includes('application/json')) {
+        if (attempt < 2) { await new Promise((r) => setTimeout(r, 1200)); continue; }
+        return null;
+      }
+      return await res.json();
+    } catch {
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 1200));
+    }
   }
+  return null;
 }

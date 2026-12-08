@@ -88,3 +88,27 @@ export function avatar(name, seed, size = 96) {
 
 /** Small brand mark used in the header/footer. */
 export const BRAND_MARK = `<img class="brand-mark" src="assets/img/icon-192.png" alt="" width="32" height="32" decoding="async" />`;
+
+/* ------------------------------------------------------- real city photos --
+ * Freely licensed photographs (public domain / CC0 / CC BY / CC BY-SA) that
+ * ship with the app, one per city, downloaded from Wikimedia Commons. Credits
+ * and licences live in assets/img/credits.json and in Settings > Photo credits.
+ */
+const CITY_PHOTOS = new Set([
+  'kochi', 'bengaluru', 'goa', 'mumbai', 'jaipur', 'lisbon', 'barcelona',
+  'berlin', 'paris', 'prague', 'istanbul', 'dubai', 'tokyo', 'seoul',
+  'bangkok', 'mexico-city', 'cape-town', 'buenos-aires',
+]);
+
+/** Photo path for a city slug, or null when we have no photo for it. */
+export function cityPhoto(slug) {
+  return slug && CITY_PHOTOS.has(slug) ? `assets/img/cities/${slug}.jpg` : null;
+}
+
+/** Photos used on the welcome / onboarding screens. */
+export const WELCOME_PHOTOS = [
+  'assets/img/welcome-1.jpg',
+  'assets/img/welcome-2.jpg',
+  'assets/img/welcome-3.jpg',
+  'assets/img/welcome-4.jpg',
+];

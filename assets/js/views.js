@@ -6,8 +6,9 @@
 
 import { t, getLang, LANGS } from './i18n.js';
 import { CITIES, STATS, LANGUAGES, cityBySlug, reviewsFor, referencesFor } from './data.js';
-import { cover, avatar } from './media.js';
+import { cover, avatar, cityPhoto } from './media.js';
 import * as store from './store.js';
+import { PHOTO_CREDITS } from './credits.js';
 
 const hostById = (id) => store.hostById(id);
 const allHosts = () => store.hosts();
@@ -73,7 +74,9 @@ const stars = (rating) =>
   `<span class="rating">${icon('star')}${Number(rating).toFixed(1)}</span>`;
 
 /* Uploaded photos override the generated artwork when a host has added one. */
-const coverFor = (host, w, h) => store.photoFor(host.id, 'cover') || cover('cover-' + host.id, w, h);
+const coverFor = (host, w, h) => store.photoFor(host.id, 'cover')
+  || cityPhoto(host.citySlug)
+  || cover('cover-' + host.id, w, h);
 const avatarFor = (host, cls = '') =>
   `<img class="avatar ${cls}" src="${store.photoFor(host.id, 'avatar') || avatar(host.name, host.id)}" alt="${esc(host.name)}" />`;
 
@@ -126,7 +129,7 @@ export function cityCard(city) {
   const n = allHosts().filter((h) => h.citySlug === city.slug).length;
   return `
   <a class="city-card" href="#/city/${city.slug}">
-    <span class="city-card__img"><img src="${cover('city-' + city.slug, 600, 750)}" alt="" loading="lazy" /></span>
+    <span class="city-card__img"><img src="${cityPhoto(city.slug) || cover('city-' + city.slug, 600, 750)}" alt="${esc(city.name)}" loading="lazy" /></span>
     <span>
       <span class="city-card__name" style="display:block">${esc(city.name)}</span>
       <span class="city-card__meta">${esc(city.country)} · ${t('cities.hosts', { n })}</span>
@@ -284,57 +287,27 @@ export function exploreView(q = {}) {
   else if (sort === 'response') list.sort((a, b) => b.responseRate - a.responseRate);
   else list.sort((a, b) => b.rating - a.rating);
 
+  const active = [city, guests, language, verified, women].filter(Boolean).length;
+
   return `
-  <div class="page-head">
-    <div class="container">
-      <h1>${esc(t('search.title'))}</h1>
-      <p class="lede">${esc(t('search.noneHint'))}</p>
+  <div class="container explore">
+    <div class="app-head"><h1>${esc(t('search.title'))}</h1></div>
+
+    <div class="explore-search">
+      <div class="searchbar">${icon('search')}<input id="search-q" class="input" type="search" autocomplete="off"
+        placeholder="${esc(L('Search a name, a person or a place', 'പേരോ ആളെയോ സ്ഥലമോ തിരയൂ'))}" /></div>
+      <button class="btn btn--outline filters-btn" type="button" data-action="open-filters">
+        ${icon('menu')}<span>${esc(t('search.filters'))}</span>${active ? `<b class="filters-count">${active}</b>` : ''}
+      </button>
     </div>
-  </div>
 
-  <div class="container search-layout">
-    <aside class="filters" aria-label="${esc(t('search.filters'))}">
-      <div class="row row--between">
-        <h3>${esc(t('search.filters'))}</h3>
-        <button class="btn btn--ghost btn--sm" data-action="clear-filters">${esc(t('search.clear'))}</button>
-      </div>
-      <form id="filters-form" class="stack" style="gap:18px">
-        <div class="filter-group">
-          <label class="label" for="f-city">${esc(t('search.where'))}</label>
-          <input class="input" id="f-city" name="city" value="${esc(city)}" list="city-list-2" placeholder="${esc(t('search.all'))}" />
-          <datalist id="city-list-2">
-            ${CITIES.map((c) => `<option value="${esc(c.name)}"></option>`).join('')}
-          </datalist>
-        </div>
-        <div class="filter-group">
-          <label class="label" for="f-guests">${esc(t('search.guests'))}</label>
-          <select class="select" id="f-guests" name="guests">
-            <option value="">—</option>
-            ${[1, 2, 3].map((n) => `<option value="${n}" ${String(guests) === String(n) ? 'selected' : ''}>${n}+</option>`).join('')}
-          </select>
-        </div>
-        <div class="filter-group">
-          <label class="label" for="f-lang">${esc(t('search.language'))}</label>
-          <select class="select" id="f-lang" name="language">
-            <option value="">${esc(t('search.anyLanguage'))}</option>
-            ${LANGUAGES.map((l) => `<option value="${esc(l)}" ${language === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-          </select>
-        </div>
-        <div class="filter-group">
-          <label class="check"><input type="checkbox" name="verified" ${verified ? 'checked' : ''} />${esc(t('search.verified'))}</label>
-          <label class="check"><input type="checkbox" name="women" ${women ? 'checked' : ''} />${esc(t('search.women'))}</label>
-        </div>
-        <input type="hidden" name="sort" value="${esc(sort)}" />
-      </form>
-    </aside>
-
-    <div>
+    <div id="search-results" class="explore-results">
       <div class="results-head">
         <p class="small muted" style="margin:0">${esc(t('search.results', { n: list.length }))}</p>
         <label class="row" style="gap:8px">
           <span class="tiny muted">${esc(t('search.sort'))}</span>
           <select class="select" id="sort-select" aria-label="${esc(t('search.sort'))}"
-            style="height:38px;width:auto;min-width:168px;font-size:.88rem">
+            style="height:38px;width:auto;min-width:150px;font-size:.88rem">
             <option value="rating" ${sort === 'rating' ? 'selected' : ''}>${esc(t('search.sortRating'))}</option>
             <option value="response" ${sort === 'response' ? 'selected' : ''}>${esc(t('search.sortResponse'))}</option>
             <option value="new" ${sort === 'new' ? 'selected' : ''}>${esc(t('search.sortNew'))}</option>
@@ -344,6 +317,50 @@ export function exploreView(q = {}) {
       ${list.length
         ? `<div class="grid grid--hosts">${list.map(hostCard).join('')}</div>`
         : empty(t('search.none'), t('search.noneHint'))}
+    </div>
+  </div>`;
+}
+
+/** Filters as a bottom sheet instead of a sidebar that eats the screen. */
+export function filterSheet(q = {}) {
+  const { city = '', guests = '', language = '', verified = false, women = false, sort = 'rating' } = q;
+  return `
+  <div class="modal-backdrop" data-action="close-modal">
+    <div class="modal sheet" role="dialog" aria-modal="true" aria-label="${esc(t('search.filters'))}" onclick="event.stopPropagation()">
+      <div class="sheet__grip"></div>
+      <div class="row row--between" style="margin-bottom:6px">
+        <h3>${esc(t('search.filters'))}</h3>
+        <button class="btn btn--ghost btn--sm" data-action="clear-filters">${esc(t('search.clear'))}</button>
+      </div>
+      <form id="filters-form" class="stack" style="gap:16px">
+        <div class="filter-group">
+          <label class="label" for="f-city">${esc(t('search.where'))}</label>
+          <input class="input" id="f-city" name="city" value="${esc(city)}" list="city-list-2" placeholder="${esc(t('search.all'))}" />
+          <datalist id="city-list-2">${CITIES.map((c) => `<option value="${esc(c.name)}"></option>`).join('')}</datalist>
+        </div>
+        <div class="grid grid--2" style="gap:12px">
+          <div class="filter-group">
+            <label class="label" for="f-guests">${esc(t('search.guests'))}</label>
+            <select class="select" id="f-guests" name="guests">
+              <option value="">—</option>
+              ${[1, 2, 3].map((n) => `<option value="${n}" ${String(guests) === String(n) ? 'selected' : ''}>${n}+</option>`).join('')}
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="label" for="f-lang">${esc(t('search.language'))}</label>
+            <select class="select" id="f-lang" name="language">
+              <option value="">${esc(t('search.anyLanguage'))}</option>
+              ${LANGUAGES.map((l) => `<option value="${esc(l)}" ${language === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="filter-group" style="display:grid;gap:10px">
+          <label class="check"><input type="checkbox" name="verified" ${verified ? 'checked' : ''} />${esc(t('search.verified'))}</label>
+          <label class="check"><input type="checkbox" name="women" ${women ? 'checked' : ''} />${esc(t('search.women'))}</label>
+        </div>
+        <input type="hidden" name="sort" value="${esc(sort)}" />
+        <button class="btn btn--primary btn--block" type="submit">${icon('check')}${esc(L('Show hosts', 'ഹോസ്റ്റുകളെ കാണിക്കൂ'))}</button>
+      </form>
     </div>
   </div>`;
 }
@@ -843,6 +860,10 @@ export function dashboardView(tab = 'requests') {
         <select class="select lang-pick" aria-label="${esc(t('nav.language'))}">${LANGS.map((l) => `<option value="${l.code}" ${l.code === getLang() ? 'selected' : ''}>${esc(l.native)}</option>`).join('')}</select></label>
       <div class="settings-row"><span>${esc(t('nav.theme'))}</span><button class="btn btn--outline btn--sm" type="button" data-action="toggle-theme">${icon(store.get().theme === 'dark' ? 'sun' : 'moon')}${esc(t('nav.theme'))}</button></div>
       <div class="settings-row"><span>${esc(t('pwa.install'))}</span><button class="btn btn--outline btn--sm install-btn" type="button" data-action="install-app">${icon('plus')}${esc(t('pwa.install'))}</button></div>
+      <div class="settings-row">
+        <span>${esc(L('Server', 'സെർവർ'))}<br><small class="muted">${esc(store.isRemote() ? L('connected', 'കണക്റ്റ് ചെയ്തു') : L('offline', 'ഓഫ്ലൈൻ'))}</small></span>
+        <button class="btn btn--outline btn--sm" type="button" data-action="server-settings">${icon('globe')}${esc(L('Change', 'മാറ്റുക'))}</button>
+      </div>
     </section>
     <form class="card settings-card" id="password-form" style="display:grid;gap:16px">
       <div class="form-section__head" style="padding-top:0">
@@ -1410,6 +1431,7 @@ export function feedView() {
       <h1>${esc(L('Home', 'ഹോം'))}</h1>
       <button class="icon-btn" type="button" data-action="new-post" aria-label="${esc(L('New post', 'പുതിയ പോസ്റ്റ്'))}">${icon('plus')}</button>
     </div>
+    <a class="search-pill" href="#/explore">${icon('search')}<span>${esc(L('Search people and places', 'ആളുകളെയും സ്ഥലങ്ങളെയും തിരയൂ'))}</span></a>
     <button class="composer-bar" type="button" data-action="new-post">
       <img class="avatar avatar--md" src="${esc(mine)}" alt="" />
       <span>${esc(L('Share a photo or a story…', 'ഒരു ഫോട്ടോയോ കഥയോ പങ്കുവെക്കൂ…'))}</span>
@@ -1559,71 +1581,14 @@ export function friendsView(tab = 'friends') {
   </div>`;
 }
 
-export function profileHome() {
-  const user = store.currentUser();
-  if (!user) return authView('login');
-  const avatarSrc = store.photoFor(user.id, 'avatar') || avatar(user.name, user.id);
-  const coverSrc = store.photoFor(user.id, 'cover') || cover(user.id);
-  const hosting = user.hosting || {};
-  const hostingEnabled = !!hosting.enabled;
-  const trips = store.requestsForUser(user.id) || [];
-  const upcoming = trips.filter((r) => r.status === 'accepted').length;
-  const pending = trips.filter((r) => r.status === 'pending').length;
-
-  const row = (href, ic, label, extra = '', action = '') => `
-    <a class="action-row" ${href ? `href="${href}"` : ''} ${action ? `data-action="${action}"` : ''}>
-      <span class="action-row__ic">${icon(ic)}</span>
-      <span class="action-row__label">${esc(label)}</span>
-      ${extra ? `<span class="action-row__extra">${extra}</span>` : ''}
-      ${icon('chevron')}
-    </a>`;
-
-  return `
-  <div class="container profile-home">
-    <div class="app-head">
-      <h1>${esc(L('Profile', 'പ്രൊഫൈൽ'))}</h1>
-      <a class="icon-btn" href="#/settings" aria-label="${esc(L('Settings', 'സെറ്റിംഗ്സ്'))}">${icon('settings')}</a>
-    </div>
-
-    <section class="profile-card">
-      <img class="profile-card__cover" src="${esc(coverSrc)}" alt="" />
-      <div class="profile-card__body">
-        <img class="profile-card__avatar" src="${esc(avatarSrc)}" alt="${esc(user.name)}" />
-        <h2 class="profile-card__name">${esc(user.name)}</h2>
-        <div class="profile-card__meta">
-          ${user.username ? '@' + esc(user.username) : ''}${user.username && user.city ? ' · ' : ''}${esc(user.city || '')}
-        </div>
-        <div class="chips" style="justify-content:center">
-          ${hostingEnabled
-            ? `<span class="badge badge--accepted">${icon('users')}${esc(L('Hosting', 'ഹോസ്റ്റിംഗ്'))}</span>`
-            : `<span class="badge">${icon('users')}${esc(L('Not hosting', 'ഹോസ്റ്റിംഗ് ഓഫ്'))}</span>`}
-          ${user.emailVerified ? `<span class="badge badge--verified">${icon('shield')}${esc(t('host.verified'))}</span>` : ''}
-          ${user.role === 'admin' ? `<span class="badge badge--women">${icon('shield')}${esc(t('nav.admin'))}</span>` : ''}
-        </div>
-      </div>
-      <div class="profile-card__stats">
-        <a href="#/dashboard"><strong>${trips.length}</strong><span>${esc(L('Trips', 'യാത്രകൾ'))}</span></a>
-        <a href="#/dashboard"><strong>${pending}</strong><span>${esc(L('Pending', 'കാത്തിരിക്കുന്നു'))}</span></a>
-        <a href="#/dashboard"><strong>${upcoming}</strong><span>${esc(L('Upcoming', 'വരാനിരിക്കുന്ന'))}</span></a>
-      </div>
-      <div class="profile-card__actions">
-        <a class="btn btn--primary btn--sm" href="#/dashboard/profile">${icon('users')}${esc(L('Edit profile', 'പ്രൊഫൈൽ എഡിറ്റ്'))}</a>
-        <a class="btn btn--outline btn--sm" href="#/member/${user.id}">${icon('eye')}${esc(L('View public profile', 'പൊതു പ്രൊഫൈൽ'))}</a>
-      </div>
-    </section>
-
-    <section class="action-list">
-      ${row('#/dashboard', 'calendar', L('My stay requests', 'എന്റെ സ്റ്റേ അഭ്യർത്ഥനകൾ'), pending ? `<span class="badge badge--pending">${pending}</span>` : '')}
-      ${row('#/messages', 'message', t('msg.title'))}
-      ${row('#/friends', 'users', L('Friends', 'ഫ്രണ്ട്സ്'))}
-      ${row('#/form-c', 'shield', L('Form C checklist', 'ഫോം C ചെക്ക്ലിസ്റ്റ്'))}
-      ${row('#/safety', 'shield', L('Safety', 'സുരക്ഷ'))}
-      ${user.role === 'admin' ? row('#/admin', 'shield', t('nav.admin')) : ''}
-      ${row('#/settings', 'settings', L('Settings', 'സെറ്റിംഗ്സ്'))}
-    </section>
-
-    <button class="btn btn--outline btn--block" type="button" data-action="logout">${icon('logout')}${esc(t('nav.logout'))}</button>
-  </div>`;
+/** Attribution list required by the CC BY / CC BY-SA city photos. */
+function photoCredits() {
+  return PHOTO_CREDITS.map((c) => `
+    <div class="credit-row">
+      <span class="credit-row__city">${esc(c.city.replace(/-/g, ' '))}</span>
+      <span class="credit-row__lic">${esc(c.license || 'CC')}</span>
+      <a href="${esc(c.source)}" target="_blank" rel="noopener">${esc((c.author || 'Wikimedia Commons').slice(0, 42))}</a>
+    </div>`).join('');
 }
 
 export function settingsPage() {
@@ -1676,8 +1641,17 @@ export function settingsPage() {
     <section class="card settings-card">
       <h4>${esc(L('App', 'ആപ്പ്'))}</h4>
       <div class="settings-row"><span>${esc(L('Version', 'പതിപ്പ്'))}</span><span class="small muted">1.0.0</span></div>
-      <div class="settings-row"><span>${esc(L('Server', 'സെർവർ'))}</span><span class="small muted">${esc(store.isRemote() ? L('connected', 'കണക്റ്റ് ചെയ്തു') : L('offline preview', 'ഓഫ്ലൈൻ'))}</span></div>
+      <div class="settings-row">
+        <span>${esc(L('Server', 'സെർവർ'))}<br><small class="muted">${esc(store.isRemote() ? L('connected', 'കണക്റ്റ് ചെയ്തു') : L('offline', 'ഓഫ്ലൈൻ'))}</small></span>
+        <button class="btn btn--outline btn--sm" type="button" data-action="server-settings">${icon('globe')}${esc(L('Change', 'മാറ്റുക'))}</button>
+      </div>
       <div class="settings-row"><span>${esc(t('pwa.install'))}</span><button class="btn btn--outline btn--sm install-btn" type="button" data-action="install-app">${icon('plus')}${esc(t('pwa.install'))}</button></div>
+    </section>
+
+    <section class="card settings-card">
+      <h4>${esc(L('Photo credits', 'ഫോട്ടോ ക്രെഡിറ്റ്സ്'))}</h4>
+      <p class="small muted">${esc(L('City and welcome photos come from Wikimedia Commons and are used under the licences below. Public-domain and CC0 images need no attribution; CC BY and CC BY-SA do.', 'നഗരങ്ങളുടെയും വെൽകം സ്ക്രീനുകളുടെയും ഫോട്ടോകൾ Wikimedia Commons-ൽ നിന്നാണ്, താഴെ കൊടുത്ത ലൈസൻസുകൾ പ്രകാരം. Public domain / CC0 ഫോട്ടോകൾക്ക് ആട്രിബ്യൂഷൻ ആവശ്യമില്ല; CC BY, CC BY-SA എന്നിവയ്ക്ക് ആവശ്യമാണ്.'))}</p>
+      <div class="credits-list" id="photo-credits">${photoCredits()}</div>
     </section>
 
     <button class="btn btn--outline btn--block" type="button" data-action="logout">${icon('logout')}${esc(t('nav.logout'))}</button>
@@ -1688,6 +1662,50 @@ export function settingsPage() {
       <input class="input" type="password" name="password" required placeholder="${esc(t('auth.currentPassword'))}" autocomplete="current-password" />
       <button class="btn btn--danger" type="submit">${esc(t('set.delete'))}</button>
     </form>
+  </div>`;
+}
+
+export function notificationsView() {
+  const me = store.currentUser();
+  if (!me) return authView('login');
+  const friends = store.isRemote() ? store.friendsCache() : null;
+  const incoming = friends ? friends.incoming : [];
+  const stays = (store.requestsForHost(me.id) || []).filter((r) => r.status === 'pending');
+  const total = incoming.length + stays.length;
+
+  const row = (html) => `<div class="notif-item">${html}</div>`;
+
+  return `
+  <div class="container notif-page">
+    <div class="app-head"><h1>${esc(L('Notifications', 'അറിയിപ്പുകൾ'))}</h1></div>
+    ${total === 0
+      ? `<div class="empty-card">
+           <span class="empty-card__icon">${icon('bell')}</span>
+           <h3>${esc(L('Nothing new', 'പുതിയതായി ഒന്നുമില്ല'))}</h3>
+           <p>${esc(L('Friend requests and stay requests waiting for your answer show up here.', 'ഫ്രണ്ട് അഭ്യർത്ഥനകളും നിങ്ങളുടെ മറുപടിക്കായി കാത്തിരിക്കുന്ന സ്റ്റേ അഭ്യർത്ഥനകളും ഇവിടെ വരും.'))}</p>
+         </div>`
+      : `
+      ${incoming.length ? `<h4 class="list-title">${esc(L('Friend requests', 'ഫ്രണ്ട് അഭ്യർത്ഥനകൾ'))}</h4>` : ''}
+      ${incoming.map((r) => row(`
+        <img class="avatar avatar--md" src="${avatar(r.user.name, r.user.id)}" alt="" />
+        <div class="notif-item__body">
+          <a class="notif-item__who" href="#/member/${r.user.id}">${esc(r.user.name)}</a>
+          <span class="small muted">${esc(L('wants to be friends', 'ഫ്രണ്ട് ആകാൻ ആഗ്രഹിക്കുന്നു'))}</span>
+        </div>
+        <div class="notif-item__act">
+          <button class="btn btn--primary btn--sm" data-action="friend-respond" data-id="${r.id}" data-accept="1">${esc(L('Accept', 'സ്വീകരിക്കൂ'))}</button>
+          <button class="btn btn--outline btn--sm" data-action="friend-respond" data-id="${r.id}">${esc(L('Decline', 'നിരസിക്കൂ'))}</button>
+        </div>`)).join('')}
+
+      ${stays.length ? `<h4 class="list-title">${esc(L('Stay requests', 'താമസ അഭ്യർത്ഥനകൾ'))}</h4>` : ''}
+      ${stays.map((r) => row(`
+        <img class="avatar avatar--md" src="${avatar(r.guestName, r.userId)}" alt="" />
+        <div class="notif-item__body">
+          <a class="notif-item__who" href="#/member/${r.userId}">${esc(r.guestName)}</a>
+          <span class="small muted">${esc(r.from)} → ${esc(r.to)}</span>
+        </div>
+        <a class="btn btn--outline btn--sm" href="#/dashboard">${esc(L('Answer', 'മറുപടി'))}</a>`)).join('')}
+      `}
   </div>`;
 }
 
@@ -1733,9 +1751,8 @@ export function memberView(id, data) {
   const gallery = m.gallery || [];
   const avg = reviews.length ? (reviews.reduce((n, r) => n + (Number(r.rating) || 0), 0) / reviews.length).toFixed(1) : null;
   const actions = self
-    ? `<a class="btn btn--outline btn--sm" href="#/dashboard/profile">${esc(L('Edit profile', 'പ്രൊഫൈൽ എഡിറ്റ്'))}</a>
-       <a class="btn btn--outline btn--sm" href="#/dashboard">${esc(L('Hosting & requests', 'ഹോസ്റ്റിംഗും റിക്വസ്റ്റും'))}</a>
-       <a class="btn btn--outline btn--sm" href="#/dashboard/settings">${icon('lock')}${esc(t('nav.settings'))}</a>`
+    ? `<a class="btn btn--primary btn--sm" href="#/dashboard/profile">${icon('users')}${esc(L('Edit profile', 'പ്രൊഫൈൽ എഡിറ്റ്'))}</a>
+       <a class="btn btn--outline btn--sm" href="#/dashboard">${icon('calendar')}${esc(L('Hosting & requests', 'ഹോസ്റ്റിംഗും റിക്വസ്റ്റും'))}</a>`
     : `${friendBtn(m.friendStatus, m.id)}
        <button class="btn btn--outline btn--sm" data-action="message-user" data-id="${m.id}">${icon('message')}${esc(t('msg.title'))}</button>
        ${m.isHost ? `<a class="btn btn--outline btn--sm" href="#/host/${m.id}">${icon('home')}${esc(L('Host page', 'ഹോസ്റ്റ് പേജ്'))}</a>` : ''}
